@@ -1,0 +1,36 @@
+{
+  "name": "codmaal-ai",
+  "type": "module",
+  "private": true,
+  "version": "2.0.0",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "admin-panel"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "client": "npm run admin",
+    "server": "npm run backend",
+    "mobile": "npm run frontend",
+    "build": "npm run build -w admin-panel",
+    "build:mobile": "npm run export -w frontend",
+    "start": "npm run start -w backend",
+    "test": "node --test backend/test/*.test.js",
+    "connect:ai": "node scripts/connect-openrouter.mjs",
+    "setup:admin": "node scripts/admin-setup.mjs",
+    "check": "node scripts/check.mjs",
+    "demo": "node scripts/demo.mjs",
+    "frontend": "npm run start -w frontend",
+    "backend": "npm run dev -w backend",
+    "admin": "npm run dev -w admin-panel",
+    "setup:atlas": "node scripts/setup-provider.mjs atlas",
+    "local": "node scripts/local.mjs"
+  },
+  "engines": {
+    "node": ">=22.14"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  }
+}

@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {fresh,apply,summary,parseLocal} from '../src/modules/accounting/ledger.js';
+const start=()=>apply(fresh('Dukaan','Owner'),{action:'product',name:'Kabo',stock:18,cost:12,price:20}).data;
+test('sale reduces stock and computes profit',()=>{let d=start();const cmd=parseLocal('Waxaan iibiyey 5 kabo oo midkiiba yahay $20.',d.inventory);d=apply(d,cmd).data;assert.equal(d.inventory[0].stock,13);assert.equal(summary(d).revenue,100);assert.equal(summary(d).profit,40)});
+test('reject overselling without mutation',()=>{const d=start();assert.throws(()=>apply(d,{action:'sale',productId:d.inventory[0].id,qty:19,price:20,paid:true}));assert.equal(d.inventory[0].stock,18)});
+test('credit and repayment',()=>{let d=start();d=apply(d,{action:'customer',name:'Amina'}).data;d=apply(d,{action:'sale',productId:d.inventory[0].id,qty:2,price:20,paid:false,customerId:d.customers[0].id}).data;assert.equal(summary(d).debt,40);d=apply(d,{action:'repayment',customerId:d.customers[0].id,amount:15}).data;assert.equal(summary(d).debt,25)});
+test('purchase weighted cost and expense',()=>{let d=start();d=apply(d,{action:'purchase',productId:d.inventory[0].id,qty:2,cost:22}).data;assert.equal(d.inventory[0].cost,13);d=apply(d,{action:'expense',name:'Rent',amount:10}).data;assert.equal(summary(d).profit,-10)});
+test('invalid number and unknown intent',()=>{const d=start();assert.throws(()=>apply(d,{action:'expense',name:'Rent',amount:-1}));assert.equal(parseLocal('hello',d.inventory).action,'clarify')});

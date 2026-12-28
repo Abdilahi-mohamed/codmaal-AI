@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Codmaal AI",
+    "slug": "codmaal-ai",
+    "version": "2.0.0",
+    "userInterfaceStyle": "dark",
+    "orientation": "portrait",
+    "ios": {
+      "bundleIdentifier": "com.codmaal.business",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.codmaal.business"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Codmaal waxay duubaysaa amarkaaga codka markaad taabato makarafoonka."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Sawir rasiidka si loo hubiyo kharashka.",
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}

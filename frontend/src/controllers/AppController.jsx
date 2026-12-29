@@ -150,7 +150,11 @@ export function AppScreen(){
      const file=new File(recorder.uri)
      const audio=await file.bytes()
      file.delete()
-     const result=await api.call('ai/transcribe',audio,'audio/m4a')
+     const result=await api.call('ai/transcribe',audio,'audio/m4a').catch(e=>{
+       if(e.status===503){H(h=>({...h,stt:false}));return null}
+       throw e
+     })
+     if(!result)return N('Codka OpenRouter lama heli karo. Taabo makarafoonka kiiboodhka.')
      T(result.text);await interpret(result.text,result.confidence)
    }finally{R(false)}
  }
@@ -184,7 +188,7 @@ export function AppScreen(){
  const brand=<View style={s.row}><Feather name="activity" size={30} color="#ff3455"/><Text style={s.h2}>Codmaal AI</Text></View>
  if(!w)return <Login {...{brand,register,Guide,say,status,auth,U,guided,busy,base,login,G}}/>
  const d=w.data
- const speakBox=<VoicePanel {...{busy,teach,say,run,mic,recording,hint,pending,text,T,interpret}}/>
+ const speakBox=<VoicePanel keyboardVoice={health.stt===false} {...{busy,teach,say,run,mic,recording,hint,pending,text,T,interpret}}/>
  const list={Sales:'sales',Purchases:'purchases',Inventory:'inventory',Expenses:'expenses',Customers:'customers',Debts:'customers',Suppliers:'suppliers',Accounts:'payments'}[page]
  const metrics=<View style={s.wrap}>{Object.entries(metricNames).filter(([k])=>w.summary[k]!=null).slice(0,page==='Reports'?20:4).map(([k,v])=><View key={k} style={s.metric}><Text style={s.dim}>{v}</Text><Text style={s.h2}>{w.summary[k]} {k==='stock'?'':w.currency}</Text></View>)}</View>
  const link=p=><Button key={p} icon={icons[p]} explain={pages[p][1]} label={english?p:pages[p][0]} primary={page===p} style={simple&&page==='Home'?s.tile:null} press={()=>go(p)}/>
@@ -217,7 +221,7 @@ export function AppScreen(){
  <Text style={s.h2}>{w.plan} · {w.currency}</Text>
  <Button label={english?'Menu · Somali':'Menu · English'} press={()=>English(!english)}/>
  <Button label="Bilow tababarka" press={()=>{Tour(true);go('Home');Secure.setItemAsync(progress,'Home')}}/>
- {health.tts&&<Button label={cloud?'TTS · OpenRouter':'TTS · Qalabka'} press={()=>{if(cloud)Cloud(false);else Alert.alert('OpenRouter TTS','Qoraalka ay ku jirto xogta ganacsigu wuxuu u gudbayaa adeegga codka.',[{text:'Jooji'},{text:'Daar',onPress:()=>Cloud(true)}])}}/>}
+ {health.tts&&<Button label={cloud?'Dami codka OpenRouter':'Daar codka OpenRouter'} press={()=>{if(cloud){stopVoice();Cloud(false)}else Alert.alert('OpenRouter TTS','Qoraalka ay ku jirto xogta ganacsigu wuxuu u gudbayaa adeegga codka. Adeeggu lacag ayuu ku kici karaa.',[{text:'Jooji'},{text:'Daar',onPress:()=>Cloud(true)}])}}/>}
  <Button label={'Xawaaraha '+speed+'×'} press={()=>Speed(speed===.9 ? .65 : speed===.65 ? 1.1 : .9)}/>
  <Manage key={w.branchId+w.revision+w.tickets.length} {...{w,mutate}}/><Button label={voice?'Dami codka':'Daar codka'} press={()=>{stopVoice();V(!voice)}}/>{w.branches.map(x=><Button key={x.id} label={x.name} primary={x.id===w.branchId} press={()=>run(async()=>W(await api.call('branch/select',{id:x.id})))}/>)}<Button label="Ka bax" icon="log-out" press={()=>run(async()=>{try{await api.logout()}finally{stopVoice();Cloud(false);W(null);T('');Y(null);Q('');Teach(false);Tour(false);Queue([]);Offline(false);P('Home');L(pages.Home[1])}})}/></>}
  </ScrollView>

@@ -7,6 +7,6 @@ export async function workspaceModel(mongoose){
   const Model=mongoose.models.Workspace??mongoose.model('Workspace',schema)
   await Model.init()
   // Older owner-only accounts keep their existing password hash and branch data.
-  await Model.updateMany({logins:{$exists:false}},[{$set:{logins:['$email']}}])
+  await Model.updateMany({logins:{$exists:false}},[{$set:{logins:['$email']}}],{updatePipeline:true})
   return Model
 }

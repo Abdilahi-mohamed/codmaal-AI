@@ -26,7 +26,11 @@
           "cameraPermission": "Sawir rasiidka si loo hubiyo kharashka.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-asset",
+      "expo-font",
+      "expo-sharing",
+      "expo-status-bar"
     ]
   }
 }

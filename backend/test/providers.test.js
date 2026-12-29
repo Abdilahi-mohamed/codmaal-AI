@@ -33,3 +33,40 @@ test('mocked audio format, no inferred confidence, voice playback, duplicate doc
  assert.equal((await receipt(img,'image/jpeg')).document,(await receipt(img,'image/jpeg')).document)
  await assert.rejects(receipt(Buffer.from('text'),'image/jpeg'))
 })
+
+test('voice and text use the same backend key and preserve audio formats',async t=>{
+ const routes=[]
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+   const body=JSON.parse(init.body)
+   routes.push([url.split('/v1/')[1],init.headers.Authorization])
+   if(url.endsWith('transcriptions')){
+     assert.equal(body.input_audio.format,'m4a')
+     return Response.json({text:'Kharash 10 koronto'})
+   }
+   if(url.endsWith('completions'))return Response.json({choices:[{message:{tool_calls:[{function:{name:'propose',arguments:'{"action":"expense","name":"koronto","amount":10}'}}]}}]})
+   assert.equal(body.response_format,'mp3')
+   return new Response('test audio',{headers:{'Content-Type':'audio/mpeg'}})
+ })
+ const transcript=await transcribe(Buffer.from('sample'),'audio/m4a')
+ const result=await interpret(transcript.text,fresh('Test','owner'),['expense'])
+ assert.equal(result.amount,10)
+ assert.equal((await speech(result.name)).toString(),'test audio')
+ assert.deepEqual(routes,['audio/transcriptions','chat/completions','audio/speech'].map(path=>[path,'Bearer test-only']))
+})
+test('provider errors are distinct and do not leak provider responses',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>new Response('private details',{status:402}))
+ await assert.rejects(speech('test'),e=>e.status===502&&e.message.includes('402')&&!e.message.includes('private'))
+})
+
+test('free-only audio uses free chat routing and never calls paid speech',async t=>{
+ process.env.OPENROUTER_FREE_ONLY='true'
+ t.after(()=>delete process.env.OPENROUTER_FREE_ONLY)
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+   calls.push([url,JSON.parse(init.body).model])
+   return Response.json({choices:[{message:{content:'Kharash 10 koronto'}}]})
+ })
+ assert.deepEqual(await transcribe(Buffer.from('sample'),'audio/m4a'),{text:'Kharash 10 koronto',confidence:null})
+ await assert.rejects(speech('test'),{status:503})
+ assert.deepEqual(calls,[['https://openrouter.ai/api/v1/chat/completions','openrouter/free']])
+})

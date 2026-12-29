@@ -23,4 +23,4 @@ app.use('/api/ai',express.raw({type:['audio/*','video/webm','image/png','image/j
 app.use('/api',httpHandler(request))
 app.use(express.static(fileURLToPath(new URL('../../admin-panel/dist/',import.meta.url))))
 app.use(errors)
-app.listen(Number(env.PORT||4000),env.HOST||'127.0.0.1',()=>console.log('Codmaal API',store.persistent?'MongoDB':'Temporary memory'))
+export const server=app.listen(Number(env.PORT||4000),env.HOST||'127.0.0.1',()=>console.log('Codmaal API',store.persistent?'MongoDB':'Temporary memory'))

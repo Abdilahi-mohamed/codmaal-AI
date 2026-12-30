@@ -8,6 +8,7 @@ import {assistant} from '../controllers/ai.controller.js'
 import {transactions} from '../controllers/transactions.controller.js'
 import {review} from '../modules/transactions/review.js'
 import {platform} from '../modules/platform/platform.service.js'
+import {adminLogin,adminLogout} from '../modules/platform/admin-session.js'
 import {capabilities} from '../modules/ai/openrouter.js'
 import {guestCommand} from '../controllers/ai.controller.js'
 export function service(store){
@@ -16,6 +17,8 @@ export function service(store){
     check(group,'Not found',404)
     if(group==='health')return {ok:true,persistent:store.persistent,...capabilities()}
     if(group==='guest')return guestCommand(path,body,mime)
+      if(group==='adminAuth'&&path==='admin/login')return adminLogin(body)
+        if(group==='adminAuth'){adminLogout(token);return {ok:true}}
     if(group==='platform')return platform(store,path,body,token)
     const ctx={store,path,body,query,mime}
     if(group==='auth')return signIn(ctx)

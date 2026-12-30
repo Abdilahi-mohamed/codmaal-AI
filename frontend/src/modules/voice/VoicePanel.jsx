@@ -54,7 +54,7 @@ export function VoicePanel({home,hold,release,tab,book,sum,text,onText,busy,tran
     {draft?.name&&<View style={s.card}>
      <Row name="Alaabta" count="Tirada" price={'Halkii '+(draft.measure||'xabbo')}/>
      <Row name={draft.name} count={quantityLabel([draft])} price={money(draft.unit)}/>
-     <Text style={s.body}>Wadarta  {money(draft.quantity*draft.unit)}</Text>
+     <Text style={s.body}>Wadarta guud  {money(draft.quantity*draft.unit)}</Text>
     </View>}
     {!locked&&!!text.trim()&&<Button label={draft?.today?'Dhagayso natiijada':editing===null?'Diiwaangeli qoraalka':'Kaydi sixitaanka'} press={submit} icon="check"/>}
    </>}
@@ -62,8 +62,11 @@ export function VoicePanel({home,hold,release,tab,book,sum,text,onText,busy,tran
     <Button label="Ku dar iib" icon="plus" press={()=>navigate(0)}/>
     <View style={s.table}>
      <Row name="Alaabta" count="Tirada" price="Qiimaha"/>
-     {book.rows.map((row,index)=><Row key={index} name={row.name} count={quantityLabel([row])} price={money(row.unit)}
-       disabled={busy} press={()=>edit(index)}/>).reverse()}
+     {book.rows.map((row,index)=><View key={index}>
+       <Row name={row.name} count={quantityLabel([row])} price={money(row.unit)}
+         disabled={busy} press={()=>edit(index)}/>
+       <Text style={s.note}>Wadarta guud  {money(row.quantity*row.unit)}</Text>
+     </View>).reverse()}
     </View>
     <Text style={s.note}>{book.rows.length?'Qiimuhu waa halkii halbeeg. Taabo saf si aad u saxdo.':'Maanta wax iib ah lama diiwaangelin. Ka bilow Cod duub.'}</Text>
     {!!book.rows.length&&<Text style={s.body}>Wadarta maanta  {money(sum.cents)}</Text>}

@@ -52,3 +52,14 @@ test('admin manages mobile login, isolated sales, activity and session revocatio
  const fresh=await call('login',changed)
  assert.equal((await call('mobile/day',{},fresh.token)).rows[0].unit,400)
 })
+
+test('a simultaneous result view and mobile sale both persist without duplicating the sale',async()=>{
+ const request=service(await openStore({ALLOW_MEMORY:'true'}))
+ const {token}=await request('register',{owner:'Test',business:'Shop',email:'shop@example.org',password:'test-only'})
+ const call=(path,body)=>request(path,body,token)
+ const day=await call('mobile/day')
+ const sale=()=>recordEntry('Bariis 2 kiish 5',day,null,call)
+ await Promise.all([call('mobile/event',{action:'Natiijada'}),sale()])
+ await assert.rejects(sale(),{status:409})
+ assert.equal(totals((await call('mobile/day')).rows).cents,1000)
+})

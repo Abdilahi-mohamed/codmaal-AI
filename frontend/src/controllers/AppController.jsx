@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {Platform} from 'react-native'
+import {BackHandler,Platform} from 'react-native'
 import {randomUUID} from 'expo-crypto'
 import {File,Paths} from 'expo-file-system'
 import {Menu} from '../modules/lessons/Menu'
@@ -12,9 +12,10 @@ import {VoicePanel} from '../modules/voice/VoicePanel'
 
 export function AppScreen(){
  const [health,H]=useState({})
- const [busy,B]=useState(false),[message,N]=useState('')
+ const [busy,B]=useState(true),[message,N]=useState('')
  const [recording,R]=useState(false),[text,T]=useState('')
  const [tab,setTab]=useState(0)
+ const [preparing,setPreparing]=useState(false)
  const [speaking,setSpeaking]=useState(false)
  const [transcribing,setTranscribing]=useState(false)
  const [speed,Speed]=useState(1)
@@ -40,6 +41,7 @@ export function AppScreen(){
    playback.current?.remove()
    playback.current=null
    setSpeaking(false)
+   setPreparing(false)
    sequence.current++
    Speech.stop()
    player.pause()
@@ -52,42 +54,76 @@ export function AppScreen(){
  const lock=useRef(false),timer=useRef()
  function say(text){
    stopVoice()
+   N('')
    setSpeaking(true)
+   setPreparing(true)
    const id=sequence.current
    const parts=speechParts(text)
    let index=0
+   const prepare=t=>health.tts===false?null:api.call(endpoint('speech'),{text:t}).catch(()=>null)
+   let pending=parts.length?prepare(parts[0]):null
    function next(){
      if(id!==sequence.current)return
      playback.current?.remove()
      playback.current=null
-     if(index===parts.length)return setSpeaking(false)
-     playPart(parts[index++],id,next)
+     if(index===parts.length)return stopVoice()
+     const audio=pending
+     const sentence=parts[index++]
+     playPart(sentence,id,next,audio,()=>{
+       pending=index<parts.length?prepare(parts[index]):null
+     }).catch(failed)
    }
-   next()
+   function failed(){
+     if(id!==sequence.current)return
+     stopVoice()
+     N('Codka lama ciyaari karo. Hubi codka qalabka oo dib u tijaabi.')
+   }
+   setAudioModeAsync({playsInSilentMode:true,allowsRecording:false,shouldRouteThroughEarpiece:false})
+     .then(next).catch(failed)
  }
- async function playPart(t,id,next,rate=speed){
-   const localTts=cfg.TTS_PROVIDER==='local_mms'
-   if(health.tts){
+ async function playPart(t,id,next,pending,prefetch,rate=speed){
+   const audio=await pending
+   if(id!==sequence.current)return
+   prefetch()
+   let fallbackUsed=false
+   function fallback(){
+     if(id!==sequence.current||fallbackUsed)return
+     fallbackUsed=true
+     playback.current?.remove()
+     playback.current=null
+     setPreparing(false)
+     N('Codka qalabka ayaa la isticmaalayaa.')
+     const fail=()=>{if(id===sequence.current){stopVoice();N('Hubi codka qalabka ama ku rakib cod Soomaali ah.')}}
      try{
-       const audio=await api.call(endpoint('speech'),{text:t})
+       Speech.speak(t,{language:cfg.TTS_LANGUAGE&&cfg.TTS_LANGUAGE!=='auto'?cfg.TTS_LANGUAGE:'so-SO',
+         voice:cfg.TTS_VOICE==='auto'?undefined:cfg.TTS_VOICE,pitch:cfg.TTS_PITCH,rate,
+         onDone:next,onError:fail,onStopped:fail})
+     }catch{fail()}
+   }
+   if(audio){
+     try{
        const b64=await new Promise((resolve,reject)=>{
          const reader=new FileReader()
          reader.onload=()=>resolve(String(reader.result).split(',')[1])
          reader.onerror=reject;reader.readAsDataURL(audio)
        })
        if(id!==sequence.current)return
-       const file=new File(Paths.cache,'voice-'+randomUUID()+(localTts?'.wav':'.mp3'))
+       const file=new File(Paths.cache,'voice-'+randomUUID()+(audio.type?.includes('wav')||b64.startsWith('UklG')?'.wav':'.mp3'))
        file.create();file.write(b64,{encoding:'base64'})
        const previous=clip.current
        clip.current=file;player.replace(file.uri);player.setPlaybackRate(rate);player.volume=cfg.TTS_VOLUME??1
        if(previous?.exists)previous.delete()
-       playback.current=player.addListener('playbackStatusUpdate',state=>{if(state.didJustFinish)next()})
+       playback.current=player.addListener('playbackStatusUpdate',state=>{
+         if(id!==sequence.current||clip.current!==file||fallbackUsed)return
+         if(state.error)return fallback()
+         if(state.playing)setPreparing(false)
+         if(state.didJustFinish)next()
+       })
        player.play()
        return
-     }catch{if(id!==sequence.current)return;playback.current?.remove();N('Adeegga codka lama heli karo. Codka qalabka ayaa la isticmaalayaa.')}
+     }catch{return fallback()}
    }
-   Speech.speak(t,{language:cfg.TTS_LANGUAGE&&cfg.TTS_LANGUAGE!=='auto'?cfg.TTS_LANGUAGE:'so-SO',
-     voice:cfg.TTS_VOICE==='auto'?undefined:cfg.TTS_VOICE,pitch:cfg.TTS_PITCH,volume:cfg.TTS_VOLUME,rate,onDone:next,onError:()=>{if(id===sequence.current){setSpeaking(false);N('Hubi codka qalabka.')}}})
+   fallback()
  }
  async function finish(){
    holding.current=false
@@ -114,7 +150,7 @@ export function AppScreen(){
      if(!result)return N('Whisper lama heli karo. Qoraal isticmaal.')
      T(result.text)
      await interpret(result.text)
-   }finally{setTranscribing(false);R(false);await setAudioModeAsync({allowsRecording:false})}
+   }finally{setTranscribing(false);R(false);await setAudioModeAsync({allowsRecording:false}).catch(()=>{})}
  }
  const holding=useRef(false),released=useRef(false)
  function hold(){
@@ -147,8 +183,13 @@ export function AppScreen(){
    stopVoice()
    if(!(await AudioModule.requestRecordingPermissionsAsync()).granted)throw Error('Oggolow makarafoonka.')
    await setAudioModeAsync({allowsRecording:true,playsInSilentMode:true})
-   await recorder.prepareToRecordAsync()
-   recorder.record();R(true)
+   try{
+     await recorder.prepareToRecordAsync()
+     recorder.record();R(true)
+   }catch(error){
+     await setAudioModeAsync({allowsRecording:false})
+     throw error
+   }
    const deadline=Date.now()+1000*(cfg.VOICE_MAX_DURATION_SECONDS||120)
    let heard=0
    timer.current=setInterval(()=>{
@@ -164,7 +205,12 @@ export function AppScreen(){
    B(true)
    N('')
    try{await task()}
-   catch(error){if(error.status===401)U('');N(error.message)}
+   catch(error){
+     if(error.status===401||error.status===403&&error.message==='Forbidden'){
+       U('');setBook({date:today(),rows:[],opening:0});setEditing(null);T('')
+     }
+     N(error.message)
+   }
    finally{lock.current=false;B(false)}
  }
  async function loadDay(){
@@ -173,6 +219,12 @@ export function AppScreen(){
    return data
  }
  useEffect(()=>{
+   run(async()=>{
+     if(base&&await api.start()){
+       const data=await loadDay()
+       U(data.account)
+     }
+   })
    if(base)api.call('health').then(H).catch(()=>{})
    return ()=>{clearInterval(timer.current);sequence.current++;playback.current?.remove();Speech.stop()}
  },[])
@@ -189,16 +241,26 @@ export function AppScreen(){
  },[account,book.date,recording])
  async function navigate(index,read=false){
    stopVoice()
-   const data=await loadDay()
-   setEditing(null)
-   T('')
+   if(index===tab&&index===0&&!read)return
    setTab(index)
-   if(index===2)event("Natiijada")
+   // Returning to the microphone should not wait for the server or discard a draft.
+   if(index===0&&book.date===today())return
+   const data=await loadDay()
+   if(editing!==null||data.date!==book.date||read){setEditing(null);T('')}
+   if(index===2)event('Natiijada')
    if(read)say(report(totals(data.rows,data.opening),data.rows))
  }
  async function interpret(value){
    stopVoice()
-   const result=await recordEntry(value,book,editing,api.call)
+   let result
+   try{result=await recordEntry(value,book,editing,api.call)}
+   catch(error){
+     if(error.status===409){
+       await loadDay()
+       setEditing(null);T('');setTab(1)
+     }
+     throw error
+   }
    if(result.today)return navigate(2,true)
    setBook(result)
    setEditing(null)
@@ -213,9 +275,17 @@ export function AppScreen(){
    N('')
    setTab(0)
  }
+ useEffect(()=>{
+   if(!account||mode!=='Ku shaqee')return
+   const listener=BackHandler.addEventListener('hardwareBackPress',()=>{
+     if(!lock.current&&!recording)choose(null)
+     return true
+   })
+   return ()=>listener.remove()
+ },[account,mode,recording])
  const sum=totals(book.rows,book.opening)
  if(!account||mode!=='Ku shaqee')return <Menu {...{mode,choose,account,message,busy,event}} login={(e,p)=>run(()=>login(e,p))} logout={()=>run(async()=>{U('');setBook({date:today(),rows:[],opening:0});await api.logout()})}/>
- return <VoicePanel home={()=>choose(null)} {...{tab,book,sum,text,busy,transcribing,message,speaking,recording,editing,edit}}
+ return <VoicePanel home={()=>choose(null)} {...{tab,book,sum,text,busy,transcribing,message,speaking,preparing,recording,editing,edit}}
    onText={T} navigate={index=>run(()=>navigate(index))}
    hold={hold} release={release} mic={()=>run(mic)} submit={()=>run(()=>interpret(text))}
    replay={()=>speaking?stopVoice():say(report(sum,book.rows))}/>

@@ -21,7 +21,7 @@ function Row({name,count,price,press,disabled}){
   <Text style={[style,{flex:1.4,textAlign:'right'}]}>{price}</Text>
  </Wrapper>
 }
-export function VoicePanel({home,hold,release,tab,book,sum,text,onText,busy,transcribing,message,speaking,recording,
+export function VoicePanel({home,hold,release,tab,book,sum,text,onText,busy,transcribing,message,speaking,preparing,recording,
  editing,edit,navigate,mic,submit,replay}){
  const draft=command(text)
  const locked=busy||recording
@@ -34,7 +34,7 @@ export function VoicePanel({home,hold,release,tab,book,sum,text,onText,busy,tran
      <Text style={[s.label,tab===i&&{color:mint}]}>{label}</Text>
    </Pressable>)}
   </View>
-  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+  <ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
    <Pressable disabled={locked} onPress={home}><Text style={s.meta}>←  CODMAAL   /   {book.date.split('-').reverse().join('.')}</Text></Pressable>
    <Text style={s.title}>{tab===0?(editing===null?'Diiwaangeli iib':'Sax iibka'):tab===1?'Xogta maanta':'Xisaabta maanta'}</Text>
    {message?<Text accessibilityRole="alert" style={s.error}>{message}</Text>:null}
@@ -82,7 +82,8 @@ export function VoicePanel({home,hold,release,tab,book,sum,text,onText,busy,tran
       <Text style={[s.body,{flex:1}]}>{row.name} · {quantityLabel([row])} × {money(row.unit)}</Text>
       <Text style={s.body}>{money(row.quantity*row.unit)}</Text>
     </View>)}
-    <Button label={speaking?'Jooji codka':'Dhagayso xisaabta'} icon={speaking?'square':'volume-2'} disabled={busy} press={replay}/>
+    {preparing&&<Text accessibilityLiveRegion="polite" style={s.note}>Codka xisaabta ayaan diyaarinayaa…</Text>}
+    <Button label={speaking?'Jooji codka':'Dhagayso xisaabta oo dhan'} icon={speaking?'square':'volume-2'} disabled={busy} press={replay}/>
    </>}
   </ScrollView>
  </View>

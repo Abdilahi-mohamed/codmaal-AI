@@ -2,6 +2,21 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {command,totals,today,report,editText,quantityLabel,speechParts,recordEntry} from '../../frontend/src/modules/voice/sales.js'
 
+test('joined Somali sack counts save once at the spoken price per sack',async()=>{
+ for(const [text,quantity] of [
+  ['waxan iibiyay 2 kiishoo bariisa mid kastaana waa 5$',2],
+  ['Waxaan iibiyay shankiishoo bariis ah, mid kastaana waa shan doollar.',5],
+  ['Bariis,5kiish,5$',5]
+ ]){
+  const saved=[]
+  await recordEntry(text,{date:today(),rows:[]},null,(path,row)=>{
+   assert.equal(path,'mobile/save')
+   saved.push([row.name,row.quantity,row.measure,row.unit,totals([row]).cents])
+  })
+  assert.deepEqual(saved,[['Bariis',quantity,'kiish',500,quantity*500]])
+ }
+})
+
 test('natural Somali and local Whisper transcriptions separate sacks from rice',()=>{
  const rice={name:'Bariis',quantity:5,measure:'kiish',unit:500}
  for(const spoken of [

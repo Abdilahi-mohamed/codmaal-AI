@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/admin/:path*",
+      "destination": "https://codmaal-ai.onrender.com/api/admin/:path*"
+    },
+    {
+      "source": "/api/health",
+      "destination": "https://codmaal-ai.onrender.com/api/health"
+    }
+  ]
+}

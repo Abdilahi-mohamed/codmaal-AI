@@ -1,4 +1,6 @@
 import {check,label} from './accounting/ledger.js'
+import {warmTranscript} from './ai/voice.js'
+import {localVoice} from './ai/openrouter.js'
 const measures=['kiish','kiilo','litir','dhalo','kartoon','baakad','xirmo']
 export function log(t,uid,action){
  t.activity=[...(t.activity||[]).slice(-499),{uid,action,date:new Date().toISOString()}]
@@ -10,6 +12,7 @@ export async function mobile({t,u,path,body,save}){
  if(path==='mobile/day')return result()
  if(path==='mobile/event'){
   check(['Baro','Shaqallo','Shibbanayaal','Isku xidh','Sheeko','Natiijada','Ku shaqee'].includes(body.action))
+  if(body.action==='Ku shaqee'&&localVoice())warmTranscript()
   log(t,u.id,body.action)
   return save({ok:true})
  }

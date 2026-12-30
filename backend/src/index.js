@@ -16,7 +16,7 @@ const origins=(env.CLIENT_URL||env.CLIENT_ORIGIN||'http://localhost:5173').split
 app.use(helmet({contentSecurityPolicy:{directives:{'img-src':["'self'",'https:','data:'],'media-src':["'self'",'blob:']}}}))
 app.use(cors({origin:origins}))
 app.use('/api',rateLimit({windowMs:60000,limit:180}))
-app.use(['/api/login','/api/register','/api/admin'],rateLimit({windowMs:60000,limit:12}))
+app.use(['/api/login','/api/register','/api/admin/login'],rateLimit({windowMs:60000,limit:12,skipSuccessfulRequests:true,message:{error:"Too many login attempts. Please wait a minute."}}))
 app.use('/api/ai',rateLimit({windowMs:60000,limit:25}))
 app.use(express.json({limit:'48kb'}))
 app.use(['/api/ai/transcribe','/api/ai/guest/transcribe'],express.raw({type:['audio/*','video/webm'],limit:'10mb'}))

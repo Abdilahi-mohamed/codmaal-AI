@@ -44,7 +44,7 @@ function normalizeSale(text){
 
 export function command(input){
   const text=input.toLowerCase().replace(/[,:;!?“”]+|\.(?!\d)/g,' ').replace(/\s+/g,' ').trim()
-  if(/^(?:fadlan )?(?:(?:(?:biya|bh?ii?|dhii?|ii?)\s*)?(?:tus|d[uo]s|shee?[gk]|soo tus) )?(?:natii?[jg]ada|natiijooyinka|xisaabta|xisabta)(?: maanta)?$/.test(text)
+  if(/^(?:fadlan )?(?:(?:(?:biya|bh?ii?|dhii?|ii?)\s*)?(?:wiiseeg|tus|d[uo]s|shee?[gk]|soo tus) )?(?:natii?[jg]ada|natiijooyinka|xisaabta|xisabta)(?: maanta)?$/.test(text)
     || (/\b(?:maanta|manta|today)\b/.test(text)&&/\b(?:iib\w*|sales|sold)\b/.test(text)
       && /\b(?:xisaabi\w*|xisabi\w*|xisaab\w*|imm?isa|intee|sheeg|wadarta|warbixin|total|how much|show)\b/.test(text)))return {today:true}
   // Never treat a question, a purchase, a negation or a total as a unit price.
@@ -94,9 +94,11 @@ function amount(cents){
 export function report({quantity,cents},rows=[]){
   const lines=rows.map(({quantity,name,measure='xabbo',unit},i)=>{
     const start=i===0?'Maanta waxaad iibisay ':'Waxaad kaloo iibisay '
-    return start+(quantity===1?'hal':quantity)+' '+measure+' oo '+name.toLowerCase()+' ah. Qiimaha halkii '+measure+' waa '+amount(unit)+'.'
+    return start+(quantity===1?'hal':quantity)+' '+measure+' oo '+name.toLowerCase()+' ah. Qiimaha halkii '+measure+' waa '+amount(unit)+'. Wadarta iibkani waa '+amount(quantity*unit)+'.'
   })
   if(!lines.length)lines.push(quantity?'Maanta waxaad iibisay '+quantity+' xabbo.':'Maanta wax iib ah lama diiwaangelin.')
+  const opening=cents-totals(rows).cents
+  if(rows.length&&opening>0)lines.push('Lacagtii hore waa '+amount(opening)+'.')
   lines.push('Wadarta guud waa '+amount(cents)+'.')
   return lines.join(' ')
 }
@@ -104,10 +106,11 @@ export function report({quantity,cents},rows=[]){
 // Keep full reports within the speech API's per-request limit, without cutting a sentence.
 export function speechParts(text){
   const parts=[]
-  for(const sentence of text.match(/[^.]+\.?/g)||[]){
+  // Start playback after one sentence, then prepare short chunks while it plays.
+  for(const sentence of text.split(/(?<=\.)\s+/).filter(Boolean)){
     const index=parts.length-1
-    if(index<0||parts[index].length+sentence.length>=350)parts.push(sentence.trim())
-    else parts[index]+=sentence
+    if(index<=0||parts[index].length+sentence.length>=105)parts.push(sentence.trim())
+    else parts[index]+=' '+sentence
   }
   return parts
 }

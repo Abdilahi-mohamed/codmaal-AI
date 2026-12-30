@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {Text,View,Pressable,TextInput,ScrollView} from 'react-native'
+import {BackHandler,Text,View,Pressable,TextInput,ScrollView} from 'react-native'
 
 import {useAudioPlayer,setAudioModeAsync} from 'expo-audio'
 import {groups} from './clips'
@@ -41,16 +41,30 @@ export function Menu({mode,choose,login,logout,account,busy,message,event}){
   player.play()
  }
  const lesson=groups[section]
+ function back(){
+   stop()
+   if(lesson)S(null)
+   else{P('');choose(null)}
+ }
+ useEffect(()=>{
+   if(!mode)return
+   const listener=BackHandler.addEventListener('hardwareBackPress',()=>{
+     if(!busy)back()
+     return true
+   })
+   return ()=>listener.remove()
+ },[mode,section,busy,account])
  return <ScrollView style={s.page} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.content,{flexGrow:1,justifyContent:'center',maxWidth:450}]}>
   <Text style={[s.meta,{textAlign:'center'}]}>CODMAAL   /   AF SOOMAALI</Text>
   <Text style={[s.title,{textAlign:'center',marginBottom:12}]}>{lesson?.title||(!mode?'Soo dhowow':account?'Baro':'Soo gal')}</Text>
+  {busy&&<Text accessibilityLiveRegion="polite" style={s.center}>Fadlan sug…</Text>}
   {!!(message||error)&&<Text style={s.error}>{message||error}</Text>}
   {!mode?<>
     <Button label="Baro" icon="book-open" press={()=>choose('Baro')} disabled={busy}/>
     <Button label="Ku shaqee" icon="mic" press={()=>choose('Ku shaqee')} disabled={busy}/>
   </>:!account?<>
     <TextInput style={s.input} placeholderTextColor="#acc" placeholder="Iimayl ama telefoon (+252…)" autoCapitalize="none" autoCorrect={false} value={email} onChangeText={E}/>
-    <TextInput style={s.input} placeholderTextColor="#acc" placeholder="Furaha sirta" secureTextEntry value={password} onChangeText={P}/>
+    <TextInput style={s.input} placeholderTextColor="#acc" placeholder="Furaha sirta" secureTextEntry returnKeyType="go" onSubmitEditing={()=>{if(!busy&&email.trim()&&password){login(email.trim(),password);P('')}}} value={password} onChangeText={P}/>
     <Button label="Gal" icon="log-in" disabled={busy||!email.trim()||!password} press={()=>{login(email.trim(),password);P('')}}/>
   </>:!lesson?<>
     {groups.map(({title},i)=>{
@@ -67,7 +81,7 @@ export function Menu({mode,choose,login,logout,account,busy,message,event}){
     <Button icon={active===null?'play':'square'} label={active===null?'Dhegayso dhammaan':'Jooji'} press={()=>active===null?play(0,true):stop()}/>
     {done&&!section&&<Text style={s.center}>Waad dhammaysay shaqallada!</Text>}
   </>}
-  {!!mode&&<Pressable disabled={busy} onPress={()=>{stop();lesson?S(null):choose(null)}}><Text style={s.center}>← Dib u noqo</Text></Pressable>}
+  {!!mode&&<Pressable disabled={busy} onPress={back}><Text style={s.center}>← Dib u noqo</Text></Pressable>}
   {!!account&&!mode&&<Pressable disabled={busy} onPress={logout}><Text style={s.note}>Ka bax akoonka</Text></Pressable>}
  </ScrollView>
 }

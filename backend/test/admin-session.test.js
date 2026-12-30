@@ -20,6 +20,10 @@ test('admin login sessions guard HTTP requests',async()=>{
     await call('admin/list','GET',{},token)
     await call('admin/logout','POST',{},token)
     await assert.rejects(()=>call('admin/list','GET',{},token),/Admin access denied/)
+    for(let i=0;i<6;i++){
+      const login=await call('admin/login','POST',{username:'fixture',password})
+      await call('admin/logout','POST',{},login.token)
+    }
     const second=await call('admin/login','POST',{username:'fixture',password})
     now+=15*60*1000+1
     await assert.rejects(()=>call('admin/list','GET',{},second.token),/Admin access denied/)

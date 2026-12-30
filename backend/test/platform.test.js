@@ -73,3 +73,18 @@ test('mobile client contract, review, logout, role navigation',async t=>{
  await api.logout()
  assert.equal(session,null)
 })
+
+test('mobile restores saved credentials and does not repeat an uncertain sale',async t=>{
+ const session={token:'saved.token',refresh:'saved.refresh'}
+ const api=createClient('/api',{read:()=>session,write:()=>{}})
+ let writes=0
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+   assert.equal(init.headers.Authorization,'Bearer saved.token')
+   if(url.endsWith('/save')){writes++;throw TypeError('offline')}
+   return Response.json({rows:[]})
+ })
+ assert.equal(await api.start(),true)
+ assert.deepEqual(await api.call('mobile/day'),{rows:[]})
+ await assert.rejects(api.call('mobile/save',{}),/Hubi diiwaanka/)
+ assert.equal(writes,1)
+})

@@ -34,7 +34,7 @@ export function VoicePanel({home,hold,release,tab,book,sum,text,onText,busy,tran
      <Text style={[s.label,tab===i&&{color:mint}]}>{label}</Text>
    </Pressable>)}
   </View>
-  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+  <ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
    <Pressable disabled={locked} onPress={home}><Text style={s.meta}>←  CODMAAL   /   {book.date.split('-').reverse().join('.')}</Text></Pressable>
    <Text style={s.title}>{tab===0?(editing===null?'Diiwaangeli iib':'Sax iibka'):tab===1?'Xogta maanta':'Xisaabta maanta'}</Text>
    {message?<Text accessibilityRole="alert" style={s.error}>{message}</Text>:null}

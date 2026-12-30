@@ -23,7 +23,15 @@ export function service(store){
     const ctx={store,path,body,query,mime}
     if(group==='auth')return signIn(ctx)
     Object.assign(ctx,await authenticate({store,path,token}))
-    if(group==='mobile')return mobile(ctx)
+    if(group==='mobile'){
+      // A simultaneous activity log can update the workspace version.
+      // Recheck the user, day, row count and original row before retrying.
+      try{return await mobile(ctx)}
+      catch(error){
+        if(error.status!==409||path==='mobile/day')throw error
+        return mobile({...ctx,...await authenticate({store,path,token})})
+      }
+    }
     if(group==='sessions')return session(ctx)
     if(group==='workspace')return workspaceController(ctx)
     Object.assign(ctx,review(ctx))

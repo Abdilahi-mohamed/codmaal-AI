@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef} from 'react'
-import {Platform} from 'react-native'
+import {BackHandler,Platform} from 'react-native'
 import {randomUUID} from 'expo-crypto'
 import {File,Paths} from 'expo-file-system'
 import {Menu} from '../modules/lessons/Menu'
@@ -12,7 +12,7 @@ import {VoicePanel} from '../modules/voice/VoicePanel'
 
 export function AppScreen(){
  const [health,H]=useState({})
- const [busy,B]=useState(false),[message,N]=useState('')
+ const [busy,B]=useState(true),[message,N]=useState('')
  const [recording,R]=useState(false),[text,T]=useState('')
  const [tab,setTab]=useState(0)
  const [speaking,setSpeaking]=useState(false)
@@ -114,7 +114,7 @@ export function AppScreen(){
      if(!result)return N('Whisper lama heli karo. Qoraal isticmaal.')
      T(result.text)
      await interpret(result.text)
-   }finally{setTranscribing(false);R(false);await setAudioModeAsync({allowsRecording:false})}
+   }finally{setTranscribing(false);R(false);await setAudioModeAsync({allowsRecording:false}).catch(()=>{})}
  }
  const holding=useRef(false),released=useRef(false)
  function hold(){
@@ -147,8 +147,13 @@ export function AppScreen(){
    stopVoice()
    if(!(await AudioModule.requestRecordingPermissionsAsync()).granted)throw Error('Oggolow makarafoonka.')
    await setAudioModeAsync({allowsRecording:true,playsInSilentMode:true})
-   await recorder.prepareToRecordAsync()
-   recorder.record();R(true)
+   try{
+     await recorder.prepareToRecordAsync()
+     recorder.record();R(true)
+   }catch(error){
+     await setAudioModeAsync({allowsRecording:false})
+     throw error
+   }
    const deadline=Date.now()+1000*(cfg.VOICE_MAX_DURATION_SECONDS||120)
    let heard=0
    timer.current=setInterval(()=>{
@@ -164,7 +169,12 @@ export function AppScreen(){
    B(true)
    N('')
    try{await task()}
-   catch(error){if(error.status===401)U('');N(error.message)}
+   catch(error){
+     if(error.status===401||error.status===403&&error.message==='Forbidden'){
+       U('');setBook({date:today(),rows:[],opening:0});setEditing(null);T('')
+     }
+     N(error.message)
+   }
    finally{lock.current=false;B(false)}
  }
  async function loadDay(){
@@ -173,6 +183,12 @@ export function AppScreen(){
    return data
  }
  useEffect(()=>{
+   run(async()=>{
+     if(base&&await api.start()){
+       const data=await loadDay()
+       U(data.account)
+     }
+   })
    if(base)api.call('health').then(H).catch(()=>{})
    return ()=>{clearInterval(timer.current);sequence.current++;playback.current?.remove();Speech.stop()}
  },[])
@@ -189,16 +205,26 @@ export function AppScreen(){
  },[account,book.date,recording])
  async function navigate(index,read=false){
    stopVoice()
-   const data=await loadDay()
-   setEditing(null)
-   T('')
+   if(index===tab&&index===0&&!read)return
    setTab(index)
-   if(index===2)event("Natiijada")
+   // Returning to the microphone should not wait for the server or discard a draft.
+   if(index===0&&book.date===today())return
+   const data=await loadDay()
+   if(editing!==null||data.date!==book.date||read){setEditing(null);T('')}
+   if(index===2)event('Natiijada')
    if(read)say(report(totals(data.rows,data.opening),data.rows))
  }
  async function interpret(value){
    stopVoice()
-   const result=await recordEntry(value,book,editing,api.call)
+   let result
+   try{result=await recordEntry(value,book,editing,api.call)}
+   catch(error){
+     if(error.status===409){
+       await loadDay()
+       setEditing(null);T('');setTab(1)
+     }
+     throw error
+   }
    if(result.today)return navigate(2,true)
    setBook(result)
    setEditing(null)
@@ -213,6 +239,14 @@ export function AppScreen(){
    N('')
    setTab(0)
  }
+ useEffect(()=>{
+   if(!account||mode!=='Ku shaqee')return
+   const listener=BackHandler.addEventListener('hardwareBackPress',()=>{
+     if(!lock.current&&!recording)choose(null)
+     return true
+   })
+   return ()=>listener.remove()
+ },[account,mode,recording])
  const sum=totals(book.rows,book.opening)
  if(!account||mode!=='Ku shaqee')return <Menu {...{mode,choose,account,message,busy,event}} login={(e,p)=>run(()=>login(e,p))} logout={()=>run(async()=>{U('');setBook({date:today(),rows:[],opening:0});await api.logout()})}/>
  return <VoicePanel home={()=>choose(null)} {...{tab,book,sum,text,busy,transcribing,message,speaking,recording,editing,edit}}

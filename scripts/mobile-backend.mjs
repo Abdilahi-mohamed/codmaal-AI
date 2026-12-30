@@ -27,9 +27,10 @@ try{
   if(!server.listening)await once(server,'listening')
   const health=await (await fetch(base+'/health',{signal:AbortSignal.timeout(5000)})).json()
   if(!health.ok||!health.persistent)throw Error('Health check failed')
-  const admin=app.listen(4000,'127.0.0.1')
-  admin.on('error',()=>console.warn('Local admin port 4000 unavailable.'))
-  admin.on('listening',()=>console.log('Admin: http://127.0.0.1:4000'))
+  const port=server.address().port
+  const admin=app.listen(port,'127.0.0.1')
+  admin.on('error',error=>console.warn('Loopback listener:',error.code,'Use the MongoDB admin panel at',base.slice(0,-4)))
+  admin.on('listening',()=>console.log('Admin: http://127.0.0.1:'+port))
   const old=await readFile(file,'utf8').catch(e=>{if(e.code==='ENOENT')return '';throw e})
   const line='EXPO_PUBLIC_API_URL='+base
   const updated=/^EXPO_PUBLIC_API_URL=/m.test(old)?old.replace(/^EXPO_PUBLIC_API_URL=.*$/m,line):old.trimEnd()+'\n'+line+'\n'

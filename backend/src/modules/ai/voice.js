@@ -50,7 +50,7 @@ export function speechReady(c=settings()){
 }
 // One warm process per model. Discard idle workers to release memory.
 const pool=new Map()
-function infer(kind,args,data){
+function worker(kind,args){
  let w=pool.get(kind)
  if(!w){
   const p=spawn(python,[fileURLToPath(new URL('worker.py',import.meta.url)),...args,kind],{
@@ -69,6 +69,18 @@ function infer(kind,args,data){
   p.stdin.on('error',w.close)
   p.stdout.setEncoding('ascii').on('data',chunk=>w.receive?.(chunk))
  }
+ return w
+}
+const sttArgs=c=>[modelPath('stt',c.STT_MODEL),String(c.VOICE_MAX_DURATION_SECONDS)]
+export function warmTranscript(){
+ const c=settings()
+ if(!ready(c)||busy)return
+ const w=worker('stt',sttArgs(c))
+ clearTimeout(w.timer)
+ w.timer=setTimeout(w.close,900000)
+}
+function infer(kind,args,data){
+ const w=worker(kind,args)
  clearTimeout(w.timer)
  return new Promise((resolve,reject)=>{
   let result=''
@@ -79,7 +91,7 @@ function infer(kind,args,data){
    if(!result.endsWith('\n'))return
    w.receive=w.reject=null
    clearTimeout(w.timer)
-   w.timer=setTimeout(w.close,300000)
+   w.timer=setTimeout(w.close,kind==='stt'?900000:300000)
    resolve(Buffer.from(result.trim(),'base64'))
   }
   w.p.stdin.write(Buffer.from(data).toString('base64')+'\n')
@@ -106,7 +118,7 @@ export async function localTranscript(buffer,mime){
  check(!busy,'Whisper is busy. Try again.',429)
  busy=true
  try{
-  const out=await infer('stt',[modelPath('stt',c.STT_MODEL),String(c.VOICE_MAX_DURATION_SECONDS)],buffer)
+  const out=await infer('stt',sttArgs(c),buffer)
   const text=out.toString('utf8').trim()
   check(text&&text.length<=1000,'Ku celi amar gaaban.',422)
   return {text,confidence:null}

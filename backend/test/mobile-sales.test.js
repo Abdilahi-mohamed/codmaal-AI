@@ -96,3 +96,7 @@ test('daily totals include earlier balance and roll over at Somali midnight',()=
  assert.equal(today(Date.parse('2026-04-01T20:59:59Z')),'2026-04-01')
  assert.equal(today(Date.parse('2026-04-01T21:00:00Z')),'2026-04-02')
 })
+
+test('accept the Somali recognizer spelling for a daily report',()=>{
+ assert.equal(command('wiiseeg natiijada maanta')?.today,true)
+})

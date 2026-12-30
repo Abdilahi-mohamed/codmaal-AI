@@ -18,7 +18,6 @@ export function AppScreen(){
  const [preparing,setPreparing]=useState(false)
  const [speaking,setSpeaking]=useState(false)
  const [transcribing,setTranscribing]=useState(false)
- const [speed,Speed]=useState(1)
  const endpoint=action=>'ai/'+action
  const [mode,M]=useState(null),[account,U]=useState('')
  function event(action){api.call('mobile/event',{action}).catch(()=>{})}
@@ -49,7 +48,7 @@ export function AppScreen(){
    clip.current=null
  }
  const cfg=health.voice||{}
- useEffect(()=>{if(cfg.TTS_RATE)Speed(cfg.TTS_RATE)},[cfg.TTS_RATE])
+ const speed=Math.min(cfg.TTS_RATE||1,0.9)
  const recorder=useAudioRecorder({...RecordingPresets.HIGH_QUALITY,isMeteringEnabled:true})
  const lock=useRef(false),timer=useRef()
  function say(text){
@@ -86,7 +85,7 @@ export function AppScreen(){
    if(id!==sequence.current)return
    prefetch()
    let fallbackUsed=false
-   function fallback(){
+   async function fallback(){
      if(id!==sequence.current||fallbackUsed)return
      fallbackUsed=true
      playback.current?.remove()
@@ -95,8 +94,12 @@ export function AppScreen(){
      N('Codka qalabka ayaa la isticmaalayaa.')
      const fail=()=>{if(id===sequence.current){stopVoice();N('Hubi codka qalabka ama ku rakib cod Soomaali ah.')}}
      try{
-       Speech.speak(t,{language:cfg.TTS_LANGUAGE&&cfg.TTS_LANGUAGE!=='auto'?cfg.TTS_LANGUAGE:'so-SO',
-         voice:cfg.TTS_VOICE==='auto'?undefined:cfg.TTS_VOICE,pitch:cfg.TTS_PITCH,rate,
+       const voices=await Speech.getAvailableVoicesAsync()
+       if(id!==sequence.current)return
+       const somali=voices.filter(v=>/^so([-_]|$)/i.test(v.language))
+       const voice=somali.find(v=>v.identifier===cfg.TTS_VOICE)||somali[0]
+       if(!voice)return fail()
+       Speech.speak(t,{language:'so-SO',voice:voice.identifier,pitch:cfg.TTS_PITCH,rate,
          onDone:next,onError:fail,onStopped:fail})
      }catch{fail()}
    }
@@ -111,7 +114,7 @@ export function AppScreen(){
        const file=new File(Paths.cache,'voice-'+randomUUID()+(audio.type?.includes('wav')||b64.startsWith('UklG')?'.wav':'.mp3'))
        file.create();file.write(b64,{encoding:'base64'})
        const previous=clip.current
-       clip.current=file;player.replace(file.uri);player.setPlaybackRate(rate);player.volume=cfg.TTS_VOLUME??1
+       clip.current=file;player.replace(file.uri);player.shouldCorrectPitch=true;player.setPlaybackRate(rate);player.volume=cfg.TTS_VOLUME??1
        if(previous?.exists)previous.delete()
        playback.current=player.addListener('playbackStatusUpdate',state=>{
          if(id!==sequence.current||clip.current!==file||fallbackUsed)return
@@ -142,12 +145,12 @@ export function AppScreen(){
        const file=new File(recorder.uri)
        try{audio=await file.bytes()}finally{if(file.exists)file.delete()}
      }
-     await setAudioModeAsync({allowsRecording:false})
-     const result=await api.call(endpoint('transcribe'),audio,mime).catch(e=>{
+     const [result]=await Promise.all([api.call(endpoint('transcribe'),audio,mime).catch(e=>{
        if(e.status===503){H(h=>({...h,stt:false}));return null}
        throw e
-     })
+     }),setAudioModeAsync({allowsRecording:false})])
      if(!result)return N('Whisper lama heli karo. Qoraal isticmaal.')
+     setTranscribing(false);R(false)
      T(result.text)
      await interpret(result.text)
    }finally{setTranscribing(false);R(false);await setAudioModeAsync({allowsRecording:false}).catch(()=>{})}
@@ -195,7 +198,7 @@ export function AppScreen(){
    timer.current=setInterval(()=>{
      const now=Date.now()
      if(recorder.getStatus().metering>-40)heard=now
-     if(now>=deadline||(!holding.current&&cfg.VOICE_AUTO_STOP&&heard&&now-heard>=cfg.VOICE_SILENCE_TIMEOUT_MS))run(finish)
+     if(now>=deadline||(!holding.current&&cfg.VOICE_AUTO_STOP&&heard&&now-heard>=Math.min(cfg.VOICE_SILENCE_TIMEOUT_MS||1000,1000)))run(finish)
    },100)
  }
 

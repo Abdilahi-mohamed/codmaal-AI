@@ -44,7 +44,7 @@ function normalizeSale(text){
 
 export function command(input){
   const text=input.toLowerCase().replace(/[,:;!?“”]+|\.(?!\d)/g,' ').replace(/\s+/g,' ').trim()
-  if(/^(?:fadlan )?(?:(?:(?:biya|bh?ii?|dhii?|ii?)\s*)?(?:tus|d[uo]s|shee?[gk]|soo tus) )?(?:natii?[jg]ada|natiijooyinka|xisaabta|xisabta)(?: maanta)?$/.test(text)
+  if(/^(?:fadlan )?(?:(?:(?:biya|bh?ii?|dhii?|ii?)\s*)?(?:wiiseeg|tus|d[uo]s|shee?[gk]|soo tus) )?(?:natii?[jg]ada|natiijooyinka|xisaabta|xisabta)(?: maanta)?$/.test(text)
     || (/\b(?:maanta|manta|today)\b/.test(text)&&/\b(?:iib\w*|sales|sold)\b/.test(text)
       && /\b(?:xisaabi\w*|xisabi\w*|xisaab\w*|imm?isa|intee|sheeg|wadarta|warbixin|total|how much|show)\b/.test(text)))return {today:true}
   // Never treat a question, a purchase, a negation or a total as a unit price.

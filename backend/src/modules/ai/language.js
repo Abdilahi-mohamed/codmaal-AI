@@ -3,6 +3,13 @@ export function numbers(t){
   return t.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\b[a-z]+\b/g,x=>Object.hasOwn(words,x)?words[x]:x)
     .replace(/\b(\d+) (?:iyo|and) (\d+)\b/g,(_,a,b)=>Number(a)+Number(b))
 }
+export function asksTodaySales(text){
+  const query=text.toLowerCase().replace(/[’']/g,'')
+  return /\b(maanta|manta|today)\b/.test(query)
+    && /\b(iib\w*|ibiyay|ibiyey|sales|sold)\b/.test(query)
+    && /\b(xisaabi\w*|xisabi\w*|xisaab\w*|immisa|imisa|intee|sheeg|wadarta|warbixin|total|how much|show)\b/.test(query)
+}
+
 export function correction(text,c){
   const m=numbers(text).match(/^(tirada|qiimaha|lacagta|quantity|price|amount) (?:ka dhig|to) \$?(\d+(?:\.\d+)?)(?: dollar)?$/)
   if(!m||!c||c.items)return

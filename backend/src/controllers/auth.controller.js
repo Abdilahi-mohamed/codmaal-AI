@@ -1,3 +1,4 @@
+import {log} from '../modules/mobile.js'
 import {randomUUID} from 'node:crypto'
 import {check,fail,fresh,label,day,summary,apply} from '../modules/accounting/ledger.js'
 import {owner,normalize,emailOf,password,issue,derive,digest} from '../modules/auth/credentials.js'
@@ -20,6 +21,7 @@ export async function signIn({store,path,body}){
       normalize(t);check(!t.suspended,'Account waa la hakiyey.',403)
       const s={id:randomUUID(),uid:u.id,device:label(body.device||'Web'),branchId:u.branchId||'main',until:Date.now()+(body.remember?30:1)*86400000}
       t.sessions.push(s);t.sessions=t.sessions.slice(-100)
+      log(t,u.id,path)
       const result=issue(t,s)
       await store.save(t,path==='register')
       return result

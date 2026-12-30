@@ -1,3 +1,4 @@
+import {People} from './People'
 import React,{useRef,useState,useEffect} from 'react'
 import {ChevronRight,Users,Building2,Radio,LifeBuoy,LogOut,Menu,Moon,Sun,RefreshCw,ArrowRight,Download,Search} from 'lucide-react'
 import {pages} from '../routes/navigation'
@@ -12,6 +13,7 @@ export default function App(){
  const [data,set]=useState(null),[busy,B]=useState(false),[err,N]=useState(''),[page,P]=useState('Overview'),[q,Q]=useState(''),[filter,F]=useState('All')
  const [selected,S]=useState(null),[menu,M]=useState(false),[show,V]=useState(false),[light,L]=useState(false)
  const token=useRef(''),controller=useRef()
+ useEffect(()=>{if(['localhost','127.0.0.1'].includes(location.hostname))request()},[])
  function logout(){
    controller.current?.abort();token.current='';set(null);S(null);N('');B(false);Q('');F('All');V(false);P('Overview');M(false)
  }
@@ -23,7 +25,7 @@ export default function App(){
    window.addEventListener('pointerdown',touch);window.addEventListener('keydown',touch)
    return ()=>{clearTimeout(timer);window.removeEventListener('pointerdown',touch);window.removeEventListener('keydown',touch)}
  },[data])
- async function request(action='list',body){
+ async function request(action=page==='Users'?'people':'list',body){
    if(busy)return
    const c=new AbortController()
    controller.current=c
@@ -35,11 +37,11 @@ export default function App(){
        if(res.status===403)logout()
        throw Error(next?.error||'Could not load the admin API. Check connectivity and rate limits.')
      }
-     if(!c.signal.aborted){set(next);S(null)}
+     if(!c.signal.aborted){set(next);S(null);return true}
    }catch(e){if(token.current||!c.signal.aborted)N(c.signal.aborted?'Request timed out. Refresh before retrying.':e.message)}
    finally{clearTimeout(timeout);if(c===controller.current)B(false)}
  }
- function go(p){P(p);M(false);Q('');F('All');N('')}
+ function go(p){if(p==="Users")request("people");P(p);M(false);Q('');F('All');N('')}
  if(!data)return <Login {...{busy,err,request,show,V,token}}/>
  const rows=data.businesses,sys=data.system
  const history=rows.flatMap(x=>x.history.map(h=>({...h,name:x.name}))).sort((a,b)=>b.date.localeCompare(a.date))
@@ -57,6 +59,7 @@ export default function App(){
  <main><header><div className="inline"><button className="hamb" aria-label="Menu" onClick={()=>M(true)}><Menu/></button><div><small>Codmaal AI / Admin</small><h1>{page}</h1></div></div>
  <div className="actions"><button aria-label="Theme" onClick={()=>L(!light)}>{light?<Moon/>:<Sun/>}</button><button disabled={busy} onClick={()=>request()}><RefreshCw/> {busy?'Updating…':'Refresh'}</button></div></header>
  {err&&<p role="alert">{err}</p>}{!sys.persistent&&<p role="alert">Development storage · changes disappear when the server stops.</p>}
+ {page==='Users'&&<People key={String(!!data.people)} people={data.people||[]} busy={busy} request={request}/>}
  {overview&&<Overview {...{metrics,active,rows,systems,go,F}}/>}
  {(overview||page==='Businesses'||page==='AI usage')&&<section className="box"><div className="row"><h2>{overview?'New businesses':page==='Businesses'?'Business directory':'Requests by business'}</h2>
  {overview?<button onClick={()=>go('Businesses')}>View all <ArrowRight/></button>:<div className="actions"><label className="search"><Search/><input placeholder="Search" value={q} onChange={e=>Q(e.target.value)}/></label>

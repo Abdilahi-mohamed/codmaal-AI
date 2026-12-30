@@ -21,3 +21,9 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false
+      - key: OPENROUTER_FREE_ONLY
+        value: "true"
+      - key: OPENROUTER_CHAT_MODEL
+        value: nvidia/nemotron-3.5-super-vl:free
+      - key: OPENROUTER_VISION_MODEL
+        value: google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,particle-ai/particle-1:free

@@ -1,8 +1,32 @@
 import {check,fail,fresh,label,day,summary,apply} from '../modules/accounting/ledger.js'
 import {roles,finance} from '../modules/auth/permissions.js'
 import {branch,view,publicData,visibleRecord} from '../modules/workspace/workspace.js'
-import {interpret,receipt,transcribe,speech,capabilities} from '../modules/ai/openrouter.js'
-import {correction} from '../modules/ai/language.js'
+import {interpret,receipt,transcribe,speech,capabilities,localVoice} from '../modules/ai/openrouter.js'
+import {correction,asksTodaySales,numbers} from '../modules/ai/language.js'
+import {localTranscript} from '../modules/ai/voice.js'
+
+function validateSpeech(text){
+  check(typeof text==='string'&&!/\b(password|otp|pin|passcode|sirta)\b/i.test(text)&&text.trim()&&text.length<=700)
+}
+
+export function guestCommand(path,body,mime){
+  if(path==='ai/guest/transcribe')return localTranscript(body,mime)
+  const text=body?.text
+  if(path==='ai/guest/speech'){
+    validateSpeech(text)
+    check(localVoice(),'Codka qalabka isticmaal.',503)
+    return speech(text)
+  }
+  check(typeof text==='string'&&text.trim()&&text.length<=1000)
+  if(asksTodaySales(text))return {today:true,date:day()}
+  const command=numbers(text)
+  const match=command.match(/^(?:(?:waxaan|maanta|manta) )*(?:iibiyey|iibiyay|iibiye|iibshay|iibka|iib|sold) (?:maanta )?(?:(\d+) [^\d]+? (?:midkiiba|kiiba|each|at) )?\$?(\d+(?:\.\d{1,2})?)(?: (?:doollar|dollar|doolar|usd))?$/)
+  if(!match)return {message:'Qor lacagta iibka, tusaale ahaan “Iib 25”, ama weydii wadarta iibka maanta.'}
+  const quantity=Number(match[1]||1)
+  const value=quantity*Math.round(Number(match[2])*100)
+  check(Number.isSafeInteger(value)&&value>0&&value<=1e12,'Hubi lacagta iibka.')
+  return {saleCents:value,date:day()}
+}
 export async function assistant({path,body,mime,s,t,u,d,save,allowed,authorize,prepare}){
       const month=new Date().toISOString().slice(0,7)
       if(t.month!==month){t.month=month;t.used=0}
@@ -10,10 +34,12 @@ export async function assistant({path,body,mime,s,t,u,d,save,allowed,authorize,p
       const quota=()=>{if(cloud&&t.monthlyLimit!=null)check((t.used||0)<t.monthlyLimit,'Xadka AI ayaa dhammaaday.',429)}
       const count=()=>{if(!cloud)return;t.used=(t.used||0)+1;const k=path.slice(3);t.usage[k]=(t.usage[k]||0)+1}
       if(path==='ai/speech'){
-        check(typeof body.text==='string'&&!/\b(password|otp|pin|passcode|sirta)\b/i.test(body.text)&&body.text.trim()&&body.text.length<=700)
+        validateSpeech(body?.text)
+        if(localVoice())return speech(body.text)
         quota();const result=await speech(body.text);count();return save(result)
       }
       if(path==='ai/transcribe'){
+        if(localVoice())return localTranscript(body,mime)
         quota();const result=await transcribe(body,mime);count();return save(result)
       }
       if(path==='ai/receipt'){
@@ -23,6 +49,13 @@ export async function assistant({path,body,mime,s,t,u,d,save,allowed,authorize,p
       if(path==='ai/interpret'){
         const text=body.text
         check(typeof text==='string'&&text.trim()&&text.length<=1000&&!/\b(password|passcode|pin|otp|furaha|sirta)\b/i.test(text),'Ha gelin sirtaada. Hubi amarka.')
+        if(asksTodaySales(text)){
+          check(finance(u),'Ma haysatid oggolaanshaha warbixinta iibka.',403)
+          const today=day()
+          const amount=summary(d,today,today).revenue
+          const currency=t.data.currency||'USD'
+          return {message:'Iibka maanta waa '+amount+' '+currency+'.',amount,currency,date:today}
+        }
         const pending=s.pending
         const edit=pending&&pending.expires>Date.now()?correction(text,pending.command):null
         if(edit)return save(prepare(edit,pending.key))

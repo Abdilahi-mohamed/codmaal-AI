@@ -5,7 +5,7 @@
 The root [render.yaml](../render.yaml) Blueprint builds the admin panel and runs the API from the repository root. The API serves the built admin panel at `/`, and Render assigns the service an HTTPS URL; a custom domain is optional.
 
 1. Push this repository to GitHub and create a Render **Blueprint** from it. Keep the service name `codmaal-ai` unless Render reports a conflict.
-2. Render will prompt for `MONGODB_URI` and `OPENROUTER_API_KEY`. Enter the existing values privately in Render; never paste them into source files, Vite variables, or Expo variables. The Blueprint generates a separate `PLATFORM_ADMIN_TOKEN` and configures production mode, the public bind address, and `/api/health`.
+2. Render will prompt for `MONGODB_URI` and `OPENROUTER_API_KEY`. Enter both in Render's environment settings. The Blueprint generates a separate `PLATFORM_ADMIN_TOKEN` and configures production mode, the public bind address, and `/api/health`.
 3. Deploy. Open the service URL for the admin panel and `/api/health` for the health check. Retrieve `PLATFORM_ADMIN_TOKEN` from the Render environment settings to sign in.
 4. `frontend/.env` is prefilled with `https://codmaal-ai.onrender.com/api`, based on the Blueprint service name. If Render assigns a different hostname, update it to the exact service URL followed by `/api`, then run `npm run build:mobile` when you are ready to export the app.
 
@@ -13,6 +13,6 @@ The Blueprint uses Render's free web-service plan. Review the current plan limit
 
 ## Before accepting customers
 
-Run `npm ci`, `npm test`, `npm run check`, and `npm run build` from the repository root. Configure `OPENROUTER_VISION_MODEL`, `OPENROUTER_STT_MODEL`, `OPENROUTER_TTS_MODEL`, and `OPENROUTER_TTS_VOICE` only if those optional AI capabilities are needed. Confirm the selected models support the required features and test provider limits and costs.
+Run `npm ci`, `npm test`, `npm run check`, and `npm run build` from the repository root. Test OpenRouter with a text command and a receipt on the target server. The local model installer targets Windows. The Render Blueprint deploys text and receipt processing. It advertises speech as unavailable.
 
 Check an isolated test business, voice review, cancellation, role access, support ticket, and suspension. Verify app permissions, speech, physical-device camera, and printing. Use your own Android and Apple signing identities for release builds. Monitor errors and version conflicts before admitting customers.

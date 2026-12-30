@@ -6,7 +6,7 @@ import {Menu} from '../modules/lessons/Menu'
 import * as Speech from 'expo-speech'
 import {useAudioPlayer,useAudioRecorder,AudioModule,RecordingPresets,setAudioModeAsync} from 'expo-audio'
 import {base,api} from '../services/client'
-import {editText,recordEntry,speechParts,today,totals,report} from '../modules/voice/sales'
+import {editText,recordEntry,speechParts,today,totals,report,reviewSpeech} from '../modules/voice/sales'
 import {VoicePanel} from '../modules/voice/VoicePanel'
 
 
@@ -151,6 +151,11 @@ export function AppScreen(){
      }),setAudioModeAsync({allowsRecording:false})])
      if(!result)return N('Whisper lama heli karo. Qoraal isticmaal.')
      setTranscribing(false);R(false)
+     const draft=reviewSpeech(result.text)
+     if(draft){
+       T(draft)
+       return N('Ma sonkor ayaad iibisay? Hubi xogta oo taabo badhanka hoose si aad u kaydiso.')
+     }
      T(result.text)
      await interpret(result.text)
    }finally{setTranscribing(false);R(false);await setAudioModeAsync({allowsRecording:false}).catch(()=>{})}

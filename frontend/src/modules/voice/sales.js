@@ -21,6 +21,12 @@ const names = {bariisa:'bariis',bariiska:'bariis',bariisah:'bariis',bariiskaa:'b
 
 function normalizeSale(text){
   return text
+    .replace(/^[bw]ariiss?add?ex (?=\S)/,'bariis saddex ')
+    .replace(/^wariis (?=\S)/,'bariis ')
+    .replace(/\b(kiisho?|kish[o]?|mid)\s*kastaa?\s+na\b/g,'$1 kastaana')
+    .replace(/\bkiish(?:o|a)\s*(?=kasta|walba)/g,'kiish ')
+    .replace(/\b(kiisho?|kisho?|kiishoo)\s*(?:oo\s*)?sonkor(?:ta|a)?(?:ah)?\b/g,'kiish sonkor')
+    .replace(/\b(sonkor|bariis)ah\b/g,'$1 ah')
     .replace(/^(?:bari|wari) ?istirada /,'bariis tirada ')
     .replace(/^(?:alaabtu|alaabta|magaca alaabta) (?:waa )?/,'')
     // Local Somali Whisper occasionally joins the count to the measure.
@@ -30,6 +36,7 @@ function normalizeSale(text){
     .replace(/\bki?ishoo\b/g,'kiish oo')
     .replace(/\bkeef oo pariis\b/g,'kiish oo bariis')
     .replace(/\b(?:kiish|kiis|kiisho) oo (?:pariis|wariis)\b/g,'kiish oo bariis')
+    .replace(/\b(toban|afar|sadd?ex|shan|laba|lix|hal|todd?oba|siddeed|sagaal)(?=doo?ll?ar\b)/g,'$1 ')
     .replace(/\b(?:waa|qaa)(?=hal\b|laba\b|sadd?ex\b|afar\b|shan\b|lix\b|todd?oba\b|siddeed\b|sagaal\b|toban\b|\d)/g,'waa ')
     .replace(/\b(?:mid|kiish|kiis|kish|kiilo|litir|dhalo|kartoon|baakad|xabbo|xabo|xirmo)\s*(?:walba|walaba|waliba|warba|kastaa?|keliya|kiiba|kiibaa|diiba|tiiba|giiba)(?:na)?\b/g,' ')
     .replace(/\b(?:halkii|halki) (?:kiish|kiis|kish|kiilo|litir|dhalo|kartoon|baakad|xabbo|xabo|xirmo)(?:na)?\b/g,' ')
@@ -42,8 +49,20 @@ function normalizeSale(text){
     .replace(/\s+/g,' ').trim()
 }
 
+// Ambiguous recognition needs a review before it can affect the ledger.
+const uncertainSugar=/\b(?:kiishan koox|kii shasan kor) ah\s*[,،]?\s*(?:kiish|kii|kiv)\s*kasta/i
+export function reviewSpeech(input){
+  const text=input.replace(/\b(hal|laba|sadd?ex|afar|shan|lix|todd?oba|siddeed|sagaal|toban|\d+)(?=kii shasan kor)/i,'$1 ')
+  if(!uncertainSugar.test(text))return null
+  const candidate=text.replace(/^dhanta /i,'maanta ').replace(uncertainSugar,'kiish sonkor ah kiish kasta')
+    .replace(/door laar\b/i,'doollar')
+  const row=command(candidate)
+  return row?.name==='Sonkor'&&row.measure==='kiish'?editText(row):null
+}
+
 export function command(input){
-  const text=input.toLowerCase().replace(/[,:;!?“”]+|\.(?!\d)/g,' ').replace(/\s+/g,' ').trim()
+  if(uncertainSugar.test(input))return null
+  const text=input.toLowerCase().replace(/[,،:;!?"“”]+|\.(?!\d)/g,' ').replace(/\s+/g,' ').trim()
   if(/^(?:fadlan )?(?:(?:(?:biya|bh?ii?|dhii?|ii?)\s*)?(?:wiiseeg|tus|d[uo]s|shee?[gk]|soo tus) )?(?:natii?[jg]ada|natiijooyinka|xisaabta|xisabta)(?: maanta)?$/.test(text)
     || (/\b(?:maanta|manta|today)\b/.test(text)&&/\b(?:iib\w*|sales|sold)\b/.test(text)
       && /\b(?:xisaabi\w*|xisabi\w*|xisaab\w*|imm?isa|intee|sheeg|wadarta|warbixin|total|how much|show)\b/.test(text)))return {today:true}

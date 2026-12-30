@@ -45,7 +45,7 @@ export function VoicePanel({home,hold,release,tab,book,sum,text,onText,busy,tran
     </Pressable>
     <Text style={s.center}>{transcribing?'Codka ayaan fahmayaa…':active?'Waan ku dhegaysanayaa…':'Taabo ama hay makarafoonka oo hadal'}</Text>
     <View style={s.card}>
-     <Text style={s.body}>“Waxaan iibiyay shan kiish oo bariis ah, mid walbana waa shan doollar.”</Text>
+      <Text style={s.body}>"Maanta waxaan iibiyay afar kiisho sonkor ah, kiish kastaana waa toban doollar."</Text>
      <Text style={s.note}>Markaad joojiso duubista, iibku si toos ah ayuu u kaydsamaa. Dheh “Ii sheeg natiijada” si aad u maqasho xisaabta maanta.</Text>
     </View>
     <TextInput accessibilityLabel="Alaabta, tirada iyo qiimaha" placeholder="Ama qor, tusaale Bariis 3 5"
@@ -65,7 +65,7 @@ export function VoicePanel({home,hold,release,tab,book,sum,text,onText,busy,tran
      {book.rows.map((row,index)=><View key={index}>
        <Row name={row.name} count={quantityLabel([row])} price={money(row.unit)}
          disabled={busy} press={()=>edit(index)}/>
-       <Text style={s.note}>Wadarta guud  {money(row.quantity*row.unit)}</Text>
+       <Text style={s.note}>{row.quantity} xabbo × {money(row.unit)} = {money(row.quantity*row.unit)}</Text>
      </View>).reverse()}
     </View>
     <Text style={s.note}>{book.rows.length?'Qiimuhu waa halkii halbeeg. Taabo saf si aad u saxdo.':'Maanta wax iib ah lama diiwaangelin. Ka bilow Cod duub.'}</Text>

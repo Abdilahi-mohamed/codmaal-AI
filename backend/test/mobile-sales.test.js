@@ -1,6 +1,26 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {command,totals,today,report,editText,quantityLabel,speechParts,recordEntry} from '../../frontend/src/modules/voice/sales.js'
+import {command,totals,today,report,editText,quantityLabel,speechParts,recordEntry,reviewSpeech} from '../../frontend/src/modules/voice/sales.js'
+
+test('spoken sugar sales preserve sack price and shorthand rice still works',async()=>{
+ for(const phrase of [
+  'maanta waxan iibiyay 4 kiisho sonkor ah ,kiish kastaana waa 10$',
+  'Maanta waxaan iibiyey afar kiisho sonkor ah, kiish kastaana waa toban doollar.',
+  'waxan iibiyay afarkiisho sonkorah، kiish kastaa na waa tobandoolar',
+  'Waxaan iibiyay 4 kiishosonkor ah kiishkastaana waa $10'
+ ]){
+  const row=await recordEntry(phrase,{rows:[],date:today()},null,(_,body)=>body)
+  assert.deepEqual([row.name,row.quantity,row.measure,row.unit,totals([row]).cents],['Sonkor',4,'kiish',1000,4000])
+  assert.equal(reviewSpeech(phrase),null)
+ }
+ for(const phrase of ['bariis,3,4','wariisaddex afar','bariis saddex afar']){
+  assert.deepEqual(command(phrase),{name:'Bariis',quantity:3,unit:400})
+ }
+ const unclear='dhanta waxaan iibiyay afar kiishan koox ah kiish kastaana waa toban doolar'
+ assert.equal(command(unclear),null)
+ assert.equal(reviewSpeech(unclear),'Sonkor 4 kiish 10.00')
+ assert.equal(reviewSpeech('manta waxaan iibiyay afarkii shasan kor ah kii kastaana waa toban door laar'),'Sonkor 4 kiish 10.00')
+})
 
 test('joined Somali sack counts save once at the spoken price per sack',async()=>{
  for(const [text,quantity] of [

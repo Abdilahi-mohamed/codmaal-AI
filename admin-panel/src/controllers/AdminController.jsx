@@ -29,7 +29,7 @@ export default function App(){
    if(busy)return
    const c=new AbortController()
    controller.current=c
-   const timeout=setTimeout(()=>c.abort(),25000)
+   const timeout=setTimeout(()=>c.abort(),action==='login'?90000:25000)
    N('');B(true)
    try{
      let {res,next}=await platformRequest(action,body,token.current,c)
@@ -43,7 +43,7 @@ export default function App(){
        throw Error(next?.error||'Could not load the admin API. Check connectivity and rate limits.')
      }
      if(!c.signal.aborted){set(next);S(null);return true}
-   }catch(e){if(token.current||!c.signal.aborted)N(c.signal.aborted?'Request timed out. Refresh before retrying.':e.message)}
+   }catch(e){if(c===controller.current)N(c.signal.aborted?'Request timed out. Refresh before retrying.':e.message)}
    finally{clearTimeout(timeout);if(c===controller.current)B(false)}
  }
  function go(p){if(p==="Users")request("people");P(p);M(false);Q('');F('All');N('')}

@@ -94,9 +94,11 @@ function amount(cents){
 export function report({quantity,cents},rows=[]){
   const lines=rows.map(({quantity,name,measure='xabbo',unit},i)=>{
     const start=i===0?'Maanta waxaad iibisay ':'Waxaad kaloo iibisay '
-    return start+(quantity===1?'hal':quantity)+' '+measure+' oo '+name.toLowerCase()+' ah. Qiimaha halkii '+measure+' waa '+amount(unit)+'.'
+    return start+(quantity===1?'hal':quantity)+' '+measure+' oo '+name.toLowerCase()+' ah. Qiimaha halkii '+measure+' waa '+amount(unit)+'. Wadarta iibkani waa '+amount(quantity*unit)+'.'
   })
   if(!lines.length)lines.push(quantity?'Maanta waxaad iibisay '+quantity+' xabbo.':'Maanta wax iib ah lama diiwaangelin.')
+  const opening=cents-totals(rows).cents
+  if(rows.length&&opening>0)lines.push('Lacagtii hore waa '+amount(opening)+'.')
   lines.push('Wadarta guud waa '+amount(cents)+'.')
   return lines.join(' ')
 }

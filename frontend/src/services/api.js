@@ -4,12 +4,12 @@ export function createClient(base,storage){
   async function send(path,body,token,mime){
     if(!base)throw Error('Hubi cinwaanka adeegga Codmaal.')
     const controller=new AbortController()
-    const timer=setTimeout(()=>controller.abort(),path.startsWith('ai/')?90000:30000)
+    const timer=setTimeout(()=>controller.abort(),path==='ai/speech'?130000:path.startsWith('ai/')?90000:30000)
     try{
       const res=await fetch(base+'/'+path,{signal:controller.signal,method:body===undefined?'GET':'POST',
         headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body!==undefined?{'Content-Type':mime||'application/json'}:{})},
         body:body===undefined?undefined:mime?body:JSON.stringify(body)})
-      if((path==='ai/speech'||path==='ai/guest/speech')&&res.ok)return res.blob()
+      if((path==='ai/speech'||path==='ai/guest/speech')&&res.ok)return await res.blob()
       const result=await res.json().catch(()=>null)
       if(!res.ok||!result)throw Object.assign(Error(result?.error||'Server '+res.status),{status:res.status})
       return result

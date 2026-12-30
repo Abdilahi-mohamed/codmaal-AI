@@ -1,13 +1,12 @@
+import {adminSession} from './admin-session.js'
 import {signIn} from '../../controllers/auth.controller.js'
 import {password,emailOf} from '../auth/credentials.js'
-import {createHash,timingSafeEqual,randomUUID} from 'node:crypto'
+import {randomUUID} from 'node:crypto'
 import {check,label} from '../accounting/ledger.js'
 import {capabilities} from '../ai/openrouter.js'
-const hash=x=>createHash('sha256').update(x).digest()
 export const plans=['Free','Basic','Pro','Enterprise']
 export async function platform(store,path,body,token){
- const secret=process.env.PLATFORM_ADMIN_TOKEN
- check(secret?.length>=40&&timingSafeEqual(hash(secret),hash(token)),'Admin access denied.',403)
+ check(adminSession(token),'Admin access denied.',403)
  if(path==='admin/create'){
    check(body.confirmed===true)
    await signIn({store,path:'register',body:{...body,owner:body.name}})

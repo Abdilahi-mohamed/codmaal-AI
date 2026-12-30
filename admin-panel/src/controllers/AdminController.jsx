@@ -13,8 +13,8 @@ export default function App(){
  const [data,set]=useState(null),[busy,B]=useState(false),[err,N]=useState(''),[page,P]=useState('Overview'),[q,Q]=useState(''),[filter,F]=useState('All')
  const [selected,S]=useState(null),[menu,M]=useState(false),[show,V]=useState(false),[light,L]=useState(false)
  const token=useRef(''),controller=useRef()
- useEffect(()=>{if(['localhost','127.0.0.1'].includes(location.hostname))request()},[])
- function logout(){
+  function logout(){
+    if(token.current)platformRequest('logout',{},token.current,new AbortController()).catch(()=>{})
    controller.current?.abort();token.current='';set(null);S(null);N('');B(false);Q('');F('All');V(false);P('Overview');M(false)
  }
  useEffect(()=>{
@@ -32,7 +32,12 @@ export default function App(){
    const timeout=setTimeout(()=>c.abort(),25000)
    N('');B(true)
    try{
-     const {res,next}=await platformRequest(action,body,token.current,c)
+     let {res,next}=await platformRequest(action,body,token.current,c)
+     if(action==='login'){
+      if(!res.ok||typeof next?.token!=='string')throw Error(next?.error||'Sign in failed.')
+        token.current=next.token
+      ;({res,next}=await platformRequest('list',undefined,token.current,c))
+     }
      if(!res.ok||!next?.businesses){
        if(res.status===403)logout()
        throw Error(next?.error||'Could not load the admin API. Check connectivity and rate limits.')

@@ -7,6 +7,7 @@ export const routes={
  guest:['ai/guest/speech','ai/guest/transcribe','ai/guest/interpret'],
  mobile:['mobile/day','mobile/save','mobile/event'],
  platform:['admin/people','admin/create','admin/person','admin/list','admin/limit','admin/message','admin/ticket','admin/update'],
+ adminAuth:['admin/login','admin/logout'],
  health:['health']
 }
 const groups=new Map(Object.entries(routes).flatMap(([key,paths])=>paths.map(path=>[path,key])))

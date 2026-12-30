@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {randomBytes} from 'node:crypto'
+import {randomBytes,scryptSync} from 'node:crypto'
 import {openStore} from '../src/repositories/workspaces.js'
 import {service} from '../src/routes/dispatch.js'
 import {createClient} from '../../frontend/src/services/api.js'
@@ -11,7 +11,9 @@ const account={email:'+252630000001',business:'Test store',owner:'Private owner'
 async function setup(){
  const request=service(await openStore({ALLOW_MEMORY:'true'}))
  const {token}=await request('register',account)
- const key=process.env.PLATFORM_ADMIN_TOKEN=randomBytes(48).toString('hex')
+ const salt=randomBytes(16).toString('hex')
+ Object.assign(process.env,{PLATFORM_ADMIN_USERNAME:'fixture',PLATFORM_ADMIN_PASSWORD_SALT:salt,PLATFORM_ADMIN_PASSWORD_HASH:scryptSync('fixture-password',salt,64).toString('hex')})
+ const key=(await request('admin/login',{username:'fixture',password:'fixture-password'})).token
  const admin=(path='list',body={})=>request('admin/'+path,body,key)
  return {request,admin,token,key}
 }

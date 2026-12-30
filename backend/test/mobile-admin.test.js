@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {randomBytes,scryptSync} from 'node:crypto'
 import {service} from '../src/routes/dispatch.js'
 import {openStore} from '../src/repositories/workspaces.js'
 import {recordEntry,totals,editText} from '../../frontend/src/modules/voice/sales.js'
@@ -25,7 +26,9 @@ test('mobile speech persists the measure, supports corrections and rejects a dup
 })
 test('admin manages mobile login, isolated sales, activity and session revocation',async()=>{
  const call=service(await openStore({ALLOW_MEMORY:'true'}))
- const key=process.env.PLATFORM_ADMIN_TOKEN='x'.repeat(48)
+ const salt=randomBytes(16).toString('hex')
+ Object.assign(process.env,{PLATFORM_ADMIN_USERNAME:'fixture',PLATFORM_ADMIN_PASSWORD_SALT:salt,PLATFORM_ADMIN_PASSWORD_HASH:scryptSync('fixture-password',salt,64).toString('hex')})
+ const key=(await call('admin/login',{username:'fixture',password:'fixture-password'})).token
  const user={name:'Test',business:'Shop',email:'a@example.org',password:'only-test',confirmed:true}
  await assert.rejects(call('admin/create',user),{status:403})
  await call('admin/create',user,key)

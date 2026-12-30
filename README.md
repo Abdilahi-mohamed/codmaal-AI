@@ -19,7 +19,7 @@ npm run dev
 
 Before starting the server, supply MONGODB_URI in backend/.env. The admin setup command preserves a configured key and creates a random one when missing. A local key was already generated for this working copy. For disposable development only, explicitly set ALLOW_MEMORY=true with the URI blank. Data in that mode disappears on restart. Production refuses memory storage.
 
-- Open http://localhost:5173 locally. Production requires PLATFORM_ADMIN_TOKEN.
+- Open http://localhost:5173 locally. Set CODMAAL_SETUP_USERNAME and CODMAAL_SETUP_PASSWORD in your shell, run npm run setup:admin, then clear both variables and restart the backend.
 - Set frontend/.env from frontend/.env.example. EXPO_PUBLIC_API_URL must include /api and point to this same API. A phone cannot reach the PC through its own localhost. For development on a trusted network use the PC address and set HOST to that interface on the backend. Use HTTPS for real data.
 - Run npm run mobile from a second terminal. Use a compatible Expo SDK 58 development build. For dependency compatibility run npx expo install --check from frontend after installation.
 - Select Baro or Ku shaqee and sign in with the account created by the administrator.

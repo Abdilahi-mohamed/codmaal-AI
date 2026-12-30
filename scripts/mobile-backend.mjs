@@ -7,7 +7,7 @@ import {readFile,writeFile} from 'node:fs/promises'
 const env=process.env
 const mobileEnv={...env}
 for(const name of Object.keys(mobileEnv)){
-  if(/^(JWT_SECRET$|OPENROUTER_|MONGODB_|PLATFORM_ADMIN_TOKEN$)/i.test(name))delete mobileEnv[name]
+  if(/^(JWT_SECRET$|OPENROUTER_|MONGODB_|PLATFORM_ADMIN_)/i.test(name))delete mobileEnv[name]
 }
 process.loadEnvFile(fileURLToPath(new URL('../backend/.env',import.meta.url)))
 const ips=Object.values(networkInterfaces()).flat().filter(n=>n.family==='IPv4'&&!n.internal&&

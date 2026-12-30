@@ -20,7 +20,7 @@ npm.cmd install
 npm.cmd run local
 ~~~
 
-Fur http://localhost:5173. Maamulka gudaha si toos ah ayuu u furmaa. Haddii furaha la weydiiyo isticmaal PLATFORM_ADMIN_TOKEN ee backend/.env. Haddii aad ZIP cusub ka shaqaynayso, amarka local wuxuu kuu abuurayaa furaha. Ha wadaagin. Tijaabada local waxay xogta ku haysaa xusuusta oo keliya. Xogtu way tirmaysaa marka server-ku istaago.
+Fur http://localhost:5173. Deji CODMAAL_SETUP_USERNAME iyo CODMAAL_SETUP_PASSWORD, orod npm run setup:admin, kadibna ka saar labadaas doorsoome shell-ka oo dib u bilow backend-ka. Xogta tijaabada local way tirmaysaa marka server-ku istaago.
 
 ## Appka React Native
 

@@ -34,7 +34,7 @@ export default function App(){
    try{
      let {res,next}=await platformRequest(action,body,token.current,c)
      if(action==='login'){
-      if(!res.ok||typeof next?.token!=='string')throw Error(next?.error||'Sign in failed.')
+      if(!res.ok||typeof next?.token!=='string')throw Error(next?.error||'Admin API unavailable. Check the backend on port 4000.')
         token.current=next.token
       ;({res,next}=await platformRequest('list',undefined,token.current,c))
      }

@@ -7,7 +7,7 @@ import {readFile,writeFile} from 'node:fs/promises'
 const env=process.env
 const mobileEnv={...env}
 for(const name of Object.keys(mobileEnv)){
-  if(/^(JWT_SECRET$|OPENROUTER_|MONGODB_|PLATFORM_ADMIN_TOKEN$)/i.test(name))delete mobileEnv[name]
+  if(/^(JWT_SECRET$|OPENROUTER_|MONGODB_|PLATFORM_ADMIN_)/i.test(name))delete mobileEnv[name]
 }
 process.loadEnvFile(fileURLToPath(new URL('../backend/.env',import.meta.url)))
 const ips=Object.values(networkInterfaces()).flat().filter(n=>n.family==='IPv4'&&!n.internal&&
@@ -27,9 +27,10 @@ try{
   if(!server.listening)await once(server,'listening')
   const health=await (await fetch(base+'/health',{signal:AbortSignal.timeout(5000)})).json()
   if(!health.ok||!health.persistent)throw Error('Health check failed')
-  const admin=app.listen(4000,'127.0.0.1')
-  admin.on('error',()=>console.warn('Local admin port 4000 unavailable.'))
-  admin.on('listening',()=>console.log('Admin: http://127.0.0.1:4000'))
+  const port=server.address().port
+  const admin=app.listen(port,'127.0.0.1')
+  admin.on('error',error=>console.warn('Loopback listener:',error.code,'Use the MongoDB admin panel at',base.slice(0,-4)))
+  admin.on('listening',()=>console.log('Admin: http://127.0.0.1:'+port))
   const old=await readFile(file,'utf8').catch(e=>{if(e.code==='ENOENT')return '';throw e})
   const line='EXPO_PUBLIC_API_URL='+base
   const updated=/^EXPO_PUBLIC_API_URL=/m.test(old)?old.replace(/^EXPO_PUBLIC_API_URL=.*$/m,line):old.trimEnd()+'\n'+line+'\n'
@@ -46,6 +47,6 @@ try{
 }catch(e){
   const codes=new Set([...e.reason?.servers?.values()??[]]
     .map(({error})=>error?.cause?.code||error?.code||error?.name).filter(Boolean))
-  console.error('Backend startup failed:',e.code||e.name,...codes,'Check MongoDB, Wi-Fi and port availability.')
+  console.error('Backend startup failed:',e.syscall||e.name,e.code,...codes,'Check MongoDB, Wi-Fi and port availability.')
   process.exit(1)
 }

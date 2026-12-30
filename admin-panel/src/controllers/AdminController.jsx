@@ -11,11 +11,11 @@ import {History} from '../modules/audit/History'
 import {Tickets} from '../modules/support/Tickets'
 export default function App(){
  const [data,set]=useState(null),[busy,B]=useState(false),[err,N]=useState(''),[page,P]=useState('Overview'),[q,Q]=useState(''),[filter,F]=useState('All')
- const [selected,S]=useState(null),[menu,M]=useState(false),[show,V]=useState(false),[light,L]=useState(false)
+ const [selected,S]=useState(null),[menu,M]=useState(false),[light,L]=useState(false)
  const token=useRef(''),controller=useRef()
   function logout(){
     if(token.current)platformRequest('logout',{},token.current,new AbortController()).catch(()=>{})
-   controller.current?.abort();token.current='';set(null);S(null);N('');B(false);Q('');F('All');V(false);P('Overview');M(false)
+   controller.current?.abort();token.current='';set(null);S(null);N('');B(false);Q('');F('All');P('Overview');M(false)
  }
  useEffect(()=>{
    if(!data)return
@@ -34,7 +34,7 @@ export default function App(){
    try{
      let {res,next}=await platformRequest(action,body,token.current,c)
      if(action==='login'){
-      if(!res.ok||typeof next?.token!=='string')throw Error(next?.error||'Sign in failed.')
+      if(!res.ok||typeof next?.token!=='string')throw Error(next?.error||'Admin API unavailable. Check the backend on port 4000.')
         token.current=next.token
       ;({res,next}=await platformRequest('list',undefined,token.current,c))
      }
@@ -47,7 +47,7 @@ export default function App(){
    finally{clearTimeout(timeout);if(c===controller.current)B(false)}
  }
  function go(p){if(p==="Users")request("people");P(p);M(false);Q('');F('All');N('')}
- if(!data)return <Login {...{busy,err,request,show,V,token}}/>
+ if(!data)return <Login {...{busy,err,request}}/>
  const rows=data.businesses,sys=data.system
  const history=rows.flatMap(x=>x.history.map(h=>({...h,name:x.name}))).sort((a,b)=>b.date.localeCompare(a.date))
  const tickets=rows.flatMap(x=>x.tickets.map(t=>({...t,business:x}))).sort((a,b)=>Number(a.closed)-Number(b.closed)||b.date.localeCompare(a.date))

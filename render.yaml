@@ -15,8 +15,12 @@ services:
         value: 0.0.0.0
       - key: ALLOW_MEMORY
         value: "false"
-      - key: PLATFORM_ADMIN_TOKEN
-        generateValue: true
+      - key: PLATFORM_ADMIN_USERNAME
+        sync: false
+      - key: PLATFORM_ADMIN_PASSWORD_SALT
+        sync: false
+      - key: PLATFORM_ADMIN_PASSWORD_HASH
+        sync: false
       - key: MONGODB_URI
         sync: false
       - key: OPENROUTER_API_KEY

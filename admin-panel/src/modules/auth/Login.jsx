@@ -1,13 +1,35 @@
-import React,{useRef,useState,useEffect} from 'react'
-import {ShieldCheck,Eye,EyeOff,LockKeyhole,ArrowRight} from 'lucide-react'
+import React,{useState} from 'react'
+import {Eye,EyeOff,LockKeyhole,ArrowRight} from 'lucide-react'
 import {Brand} from '../../components/Common'
-export function Login({busy,err,request,show,V,token}){
- return <main className="login"><section className="intro"><Brand/><div><div className="halo"><ShieldCheck/></div><h1>Platform<br/>administration<span>.</span></h1><p>Business access, AI usage and support.</p></div><small>CODMAAL AI &nbsp; / &nbsp; PRIVATE CONSOLE</small></section>
- <section className="entry"><div><Brand/><small>AUTHORIZED ACCESS ONLY</small><h1>Admin sign in</h1>
-<p>Geli magaca iyo password-ka maamulka Codmaal AI.</p>
-<form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;request('login',{username:f.elements.username.value.trim(),password:f.elements.password.value});f.elements.password.value=''}}>
-    <label>Username<input required name="username" autoComplete="username" placeholder="Enter your username"/></label>
-    <label>Password<div className="inline"><input required name="password" type={show?'text':'password'} autoComplete="current-password" placeholder="Enter your password"/><button type="button" aria-label="Toggle password visibility" onClick={()=>V(!show)}>{show?<EyeOff/>:<Eye/>}</button></div></label>
-     <button disabled={busy} className="red wide">{busy?'Signing in…':'Sign in'}<ArrowRight/></button></form>
- <p role="alert">{err}</p><small className="inline"><LockKeyhole/> Session ends after 15 minutes of inactivity.</small></div></section></main>
+
+export function Login({busy,err,request}){
+ const [visible,setVisible]=useState(false)
+ function submit(event){
+   event.preventDefault()
+   if(busy)return
+   const {username,password}=event.currentTarget.elements
+   request('login',{username:username.value.trim(),password:password.value})
+   password.value=''
+   setVisible(false)
+ }
+ return <main className="admin-login">
+   <section aria-labelledby="login-title">
+     <Brand/>
+     <h1 id="login-title">Admin sign in</h1>
+     <form onSubmit={submit}>
+       <label htmlFor="username">Username</label>
+       <input required id="username" name="username" maxLength={150} autoComplete="username" autoCapitalize="none" spellCheck={false}/>
+       <label htmlFor="password">Password</label>
+       <div className="inline">
+         <input required id="password" name="password" type={visible?'text':'password'} maxLength={128} autoComplete="current-password"/>
+         <button type="button" aria-label={visible?'Hide password':'Show password'} onClick={()=>setVisible(!visible)}>
+           {visible?<EyeOff/>:<Eye/>}
+         </button>
+       </div>
+       {err&&<p className="notice" role="alert">{err}</p>}
+       <button disabled={busy} className="red wide">{busy?'Signing in...':'Sign in'}<ArrowRight/></button>
+     </form>
+     <small className="inline"><LockKeyhole/>Session ends after 15 minutes of inactivity.</small>
+   </section>
+ </main>
 }

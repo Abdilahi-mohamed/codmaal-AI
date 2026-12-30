@@ -24,6 +24,7 @@
     "frontend": "npm run start -w frontend",
     "backend": "npm run dev -w backend",
     "admin": "npm run dev -w admin-panel",
+    "check:atlas": "node --env-file=backend/.env scripts/check-atlas.mjs",
     "setup:atlas": "node scripts/setup-provider.mjs atlas",
     "local": "node scripts/local.mjs"
   },

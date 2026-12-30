@@ -46,6 +46,6 @@ try{
 }catch(e){
   const codes=new Set([...e.reason?.servers?.values()??[]]
     .map(({error})=>error?.cause?.code||error?.code||error?.name).filter(Boolean))
-  console.error('Backend startup failed:',e.code||e.name,...codes,'Check MongoDB, Wi-Fi and port availability.')
+  console.error('Backend startup failed:',e.syscall||e.name,e.code,...codes,'Check MongoDB, Wi-Fi and port availability.')
   process.exit(1)
 }
